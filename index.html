@@ -1,0 +1,1941 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vagoneta minera 3D - Documento técnico</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:"Segoe UI",Arial,sans-serif;color:#1e293b;background:#e2e8f0}
+  header{min-height:56px;background:#0f172a;color:#fff;display:flex;align-items:center;gap:8px;padding:6px 12px;flex-wrap:wrap}
+  header h1{font-size:16px;margin:0 8px 0 0;font-weight:600}
+  .grp{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+  .sep{width:1px;height:26px;background:#334155;margin:0 4px}
+  button,select{background:#1e293b;color:#fff;border:1px solid #334155;border-radius:6px;padding:5px 9px;cursor:pointer;font-size:13px}
+  button:hover{background:#334155}
+  button.pri{background:#1d4ed8}
+  button.sec{background:#475569}
+  select{background:#fff;color:#0f172a}
+  header label{font-size:13px;display:flex;gap:4px;align-items:center}
+  .layout{display:grid;grid-template-columns:270px 1fr 500px;height:calc(100% - 56px)}
+  .layout.sin-izq{grid-template-columns:1fr 500px}
+  .layout.sin-der{grid-template-columns:270px 1fr}
+  .layout.sin-izq.sin-der{grid-template-columns:1fr}
+  .layout.sin-izq #izq,.layout.sin-der #der{display:none}
+  aside{background:#fff;overflow:auto;padding:12px}
+  #izq{border-right:1px solid #cbd5e1}
+  #der{border-left:1px solid #cbd5e1;display:flex;flex-direction:column;overflow:hidden;padding:0}
+  h3{font-size:14px;margin:14px 0 6px;color:#0f172a}
+  h3:first-child{margin-top:0}
+  h4{font-size:13px;margin:12px 0 6px}
+  ul#lista{list-style:none;padding:0;margin:0}
+  ul#lista li{padding:6px 8px;border-radius:6px;cursor:pointer;font-size:13px;display:flex;gap:7px;align-items:center}
+  ul#lista li:hover{background:#f1f5f9}
+  ul#lista li.act{background:#dbeafe;font-weight:600}
+  ul#lista li.off{opacity:.45}
+  ul#lista input{margin:0}
+  .cod{font-family:Consolas,monospace;font-size:11px;background:#e2e8f0;border-radius:4px;padding:1px 5px;white-space:nowrap}
+  label.radio{display:block;font-size:13px;padding:3px 0}
+  .chk{display:block;font-size:12px;padding:2px 0}
+  .ayuda{font-size:12px;color:#475569;line-height:1.45}
+  #main{position:relative;background:#e9edf2}
+  #vista{position:absolute;inset:0}
+  #vista canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #cotas{pointer-events:none}
+  #hint{position:absolute;left:10px;bottom:10px;background:rgba(15,23,42,.85);color:#fff;font-size:12px;padding:6px 10px;border-radius:6px;max-width:80%}
+  .tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid #cbd5e1;background:#f8fafc;flex-wrap:wrap}
+  .tabs button{background:#e2e8f0;color:#0f172a;border:1px solid #cbd5e1}
+  .tabs button.on{background:#0f172a;color:#fff}
+  .panel{display:none;overflow:auto;flex:1;padding:12px}
+  #p-tabla{display:block}
+  .tabla-wrap{overflow:auto;max-height:60vh;border:1px solid #cbd5e1;border-radius:6px}
+  table{border-collapse:collapse;width:100%;font-size:12px}
+  th,td{border:1px solid #cbd5e1;padding:4px 5px;text-align:left;vertical-align:middle}
+  th{background:#f1f5f9;position:sticky;top:0;z-index:1}
+  tbody tr{cursor:pointer}
+  tbody tr:hover{background:#f8fafc}
+  tr.sel td{background:#dbeafe}
+  td.num input{width:86px}
+  input[type=number],input[type=text],select{width:100%;padding:4px 5px;border:1px solid #94a3b8;border-radius:4px;font-size:12px}
+  input[type=text]{color:#0f172a;background:#fff}
+  input[type=range]{width:120px}
+  input[type=color]{width:48px;height:28px;padding:0;border:1px solid #94a3b8;background:#fff}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .panel label{display:block;font-size:12px;color:#334155}
+  .u{color:#64748b;font-size:11px}
+  .muted{color:#64748b}
+  .aviso{background:#fef9c3;border:1px solid #facc15;border-radius:6px;padding:6px 8px;font-size:12px}
+  .pal{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin:6px 0}
+  .sw{width:100%;aspect-ratio:1;border:1px solid #94a3b8;border-radius:3px;padding:0;min-height:0}
+  .sw:hover{outline:2px solid #0f172a}
+  .btnline{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;align-items:center}
+  .pg{border:1px solid #cbd5e1;border-radius:6px;padding:8px;margin-bottom:10px;font-size:12px;background:#fff}
+  .pgh{display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:6px}
+  .pgh button{padding:2px 7px}
+  details summary{cursor:pointer;font-size:12px;padding:3px 0}
+  @media print{
+    header,#izq,.tabs,#hint{display:none!important}
+    .layout{display:block;height:auto}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Vagoneta minera 3D</h1>
+  <div class="grp"><span>Vista:</span>
+    <button data-vista="iso">Isométrica</button>
+    <button data-vista="planta">Planta</button>
+    <button data-vista="frente">Frente</button>
+    <button data-vista="lateral">Lateral</button>
+  </div>
+  <div class="sep"></div>
+  <div class="grp">
+    <span>Unidad:</span>
+    <select id="unidad" style="width:auto">
+      <option value="mm">mm</option>
+      <option value="cm">cm</option>
+      <option value="m">m</option>
+      <option value="in">in (pulgadas)</option>
+      <option value="ft">ft (pies)</option>
+    </select>
+    <label><input type="checkbox" id="chkCotas" checked> Acotaciones en vivo</label>
+  </div>
+  <div class="sep"></div>
+  <div class="grp">
+    <label>Despiece <input type="range" id="rngExp" min="0" max="100" value="0"> <span id="lblExp">0%</span></label>
+  </div>
+  <div class="sep"></div>
+  <div class="grp">
+    <button id="bTodo">Seleccionar todo</button>
+    <button id="bLimpiar">Limpiar selección</button>
+  </div>
+  <div class="sep"></div>
+  <div class="grp">
+    <button id="bGuardar" class="pri">Guardar proyecto</button>
+    <button id="bAbrir">Abrir proyecto</button>
+    <input type="file" id="archivo" accept=".json,application/json" style="display:none">
+    <button id="bVer">Ver documento</button>
+    <button id="bPNG">PNG</button>
+    <button id="bPDF">PDF</button>
+    <button id="bWord">Word</button>
+    <button id="bCSV">Excel / CSV</button>
+    <button id="bPrint">Imprimir</button>
+  </div>
+  <div class="sep"></div>
+  <button id="bReset">Restablecer todo</button>
+  <div class="sep"></div>
+  <button id="bIzq">Ocultar visualización</button>
+  <button id="bDer">Ocultar edición</button>
+  <button id="bFull">Modelo a pantalla completa</button>
+  <div class="sep"></div>
+  <label>Resolución de imagen
+    <select id="selRes" style="width:auto">
+      <option value="1080" selected>1080p (1920×1080)</option>
+      <option value="720">720p (1280×720)</option>
+    </select>
+  </label>
+</header>
+
+<div class="layout">
+  <aside id="izq">
+    <h3>Visualización</h3>
+    <label class="radio"><input type="radio" name="verModo" value="conjunto" checked> Conjunto completo (vagoneta)</label>
+    <label class="radio"><input type="radio" name="verModo" value="aislada"> Solo piezas seleccionadas</label>
+    <p class="ayuda">Marque piezas en la lista para verlas aisladas. Las piezas fuera del esquema aparecen atenuadas.</p>
+
+    <h3>Piezas <span class="muted" id="lblSel" style="font-weight:400;font-size:12px"></span></h3>
+    <ul id="lista"></ul>
+
+    <h3>Mover pieza en plano</h3>
+    <label class="radio"><input type="radio" name="modo" value="orbit" checked> Solo ver (girar)</label>
+    <label class="radio"><input type="radio" name="modo" value="XZ"> Plano planta (X–Z)</label>
+    <label class="radio"><input type="radio" name="modo" value="XY"> Plano lateral (X–Y)</label>
+    <label class="radio"><input type="radio" name="modo" value="ZY"> Plano frontal (Z–Y)</label>
+    <label class="radio"><input type="checkbox" id="chkPlanos" checked> Mostrar rejilla y plano de trabajo</label>
+
+    <h3>Cómo usar</h3>
+    <p class="ayuda">
+      <b>Girar:</b> arrastre sobre el espacio vacío. <b>Zoom:</b> rueda.<br>
+      <b>Seleccionar:</b> clic en el modelo, la lista o la tabla. Ctrl/Mayús + clic para varias.<br>
+      <b>Documento:</b> pestaña Documento. Defina cada página (conjunto o piezas) y sus acotaciones.<br>
+      <b>Esquema:</b> pestaña Elementos. Quite piezas del esquema o agregue y elimine elementos.<br>
+      <b>Guardar:</b> "Guardar proyecto" crea un archivo .json para reabrirlo después. El navegador también guarda una copia automática.
+    </p>
+  </aside>
+
+  <main id="main">
+    <div id="vista"><canvas id="cotas"></canvas></div>
+    <div id="hint"></div>
+  </main>
+
+  <aside id="der">
+    <div class="tabs">
+      <button data-tab="tabla" class="on">Tabla</button>
+      <button data-tab="editor">Editor</button>
+      <button data-tab="elementos">Elementos y colores</button>
+      <button data-tab="documento">Documento</button>
+    </div>
+
+    <div class="panel" id="p-tabla">
+      <div class="tabla-wrap">
+        <table>
+          <thead><tr><th>Código</th><th>Pieza</th><th>Parámetro</th><th>Valor</th><th>Ud.</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel" id="p-editor">
+      <h3 id="tituloEd">Editor de pieza</h3>
+      <div id="editor"></div>
+    </div>
+
+    <div class="panel" id="p-elementos">
+      <div id="elBox"></div>
+    </div>
+
+    <div class="panel" id="p-documento">
+      <div id="docBox"></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+if (typeof THREE === 'undefined') {
+  document.body.innerHTML = '<p style="padding:20px">No se pudo cargar Three.js. Revise su conexión a Internet y vuelva a abrir el archivo.</p>';
+  throw new Error('Three.js no cargado');
+}
+
+/* =====================================================================
+   1. UNIDADES (el modelo se guarda siempre en mm)
+   ===================================================================== */
+const UNIDADES = {
+  mm:{ f:1,     d:0, n:'mm' },
+  cm:{ f:10,    d:1, n:'cm' },
+  m: { f:1000,  d:3, n:'m'  },
+  in:{ f:25.4,  d:2, n:'in' },
+  ft:{ f:304.8, d:3, n:'ft' }
+};
+let UNI = 'mm';
+const uf = () => UNIDADES[UNI].f;
+const aMM = v => v * uf();
+const aUni = mm => (mm / uf()).toFixed(UNIDADES[UNI].d);
+const escapeHtml = s => String(s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+
+/* Paleta amplia: grises y 36 tonos (12 matices x 3 luminosidades) */
+const PALETA = [];
+['#111827','#374151','#6b7280','#9ca3af','#d1d5db','#f9fafb'].forEach(h => PALETA.push(h));
+for (let h = 0; h < 360; h += 30) {
+  [0.28, 0.48, 0.68].forEach(l => {
+    const col = new THREE.Color();
+    col.setHSL(h/360, 0.65, l);
+    PALETA.push('#' + col.getHexString());
+  });
+}
+
+/* =====================================================================
+   2. COLORES ORIGINALES Y DEFINICIÓN DE PIEZAS
+   ===================================================================== */
+const HEX = {
+  riel:0x9ca3af, rueda:0x2b303a, eje:0xb8c0ca, chum:0x1e5f74, chasis:0x3f4650,
+  tolva:0x6b7785, refuerzo:0x4b5563, enganche:0xa67c1a, puerta:0x7f8fa6,
+  pasador:0x1f2937, freno:0x1f2937, asa:0xd98e04, perno:0xd1d5db
+};
+
+const c = (a, b, o, pre) => ({ a, b, o, pre: pre || '' });
+const sumar = (p, q) => [p[0]+q[0], p[1]+q[1], p[2]+q[2]];
+
+const NOMBRES_COTA = {
+  rieles:['Longitud del tramo','Ancho de cabeza','Altura del perfil','Trocha'],
+  ruedas:['Diámetro exterior','Ancho de llanta','Altura de pestaña','Espesor de pestaña'],
+  ejes:['Diámetro del eje','Extensión fuera de la rueda'],
+  chumaceras:['Largo','Alto','Ancho'],
+  chasis:['Largo','Ancho','Altura de viga','Espesor de viga'],
+  tolva:['Largo','Ancho superior','Ancho de fondo','Altura'],
+  enganche:['Ancho de placa','Alto de placa','Espesor de placa'],
+  descarga:['Largo de puerta','Alto de puerta'],
+  freno:['Longitud de palanca','Largo de zapata'],
+  asas:['Longitud de asa','Altura sobre tolva'],
+  pernos:['Longitud de caña','Diámetro de perno']
+};
+
+const PARTS = [
+  { id:'conjunto', codigo:'C-00', nombre:'Parámetros de conjunto',
+    desc:'Trocha y distancia entre ejes, compartidas por rieles, ruedas, ejes y chumaceras.',
+    dims:{ trocha:600, distancia_ejes:800 },
+    etiq:{ trocha:'Trocha (entre centros de rieles)', distancia_ejes:'Distancia entre centros de ejes' },
+    pos:[0,0,0], cant:()=>'—', build:null, cotas:null },
+
+  { id:'rieles', codigo:'C-01', nombre:'Rieles de referencia',
+    desc:'Tramo de riel tipo Vignole simplificado bajo las ruedas, para verificar trocha y alineación. Cara superior en Y = 0.',
+    dims:{ largo:3000, ancho_cabeza:70, alto_perfil:65, ancho_base:110 },
+    etiq:{ largo:'Longitud del tramo', ancho_cabeza:'Ancho de cabeza', alto_perfil:'Altura del perfil', ancho_base:'Ancho de base' },
+    pos:[0,0,0], cant:()=>'2', build:buildRieles,
+    cotas:()=>{ const L=V('rieles','largo'), cab=V('rieles','ancho_cabeza'), th=V('rieles','alto_perfil'),
+                Z=V('conjunto','trocha')/2;
+      return [
+        c([-L/2,0,-Z],[L/2,0,-Z],[0,0,-240]),
+        c([L/2,0,Z-cab/2],[L/2,0,Z+cab/2],[180,0,0]),
+        c([L/2,-th,Z],[L/2,0,Z],[300,0,0]),
+        c([-L/2,0,-Z],[-L/2,0,Z],[-180,0,0])
+      ]; } },
+
+  { id:'ruedas', codigo:'C-02', nombre:'Ruedas metálicas con pestaña',
+    desc:'Rueda de acero con llanta de rodadura, pestaña interior y agujero central para el eje.',
+    dims:{ diametro:500, ancho:90, pestana_alto:25, pestana_esp:25 },
+    etiq:{ diametro:'Diámetro exterior', ancho:'Ancho de llanta', pestana_alto:'Altura de pestaña', pestana_esp:'Espesor de pestaña' },
+    pos:[0,0,0], cant:()=>'4', build:buildRuedas,
+    cotas:()=>{ const R=V('ruedas','diametro')/2, A=V('ruedas','ancho'), ph=V('ruedas','pestana_alto'),
+                pe=V('ruedas','pestana_esp'), x=-V('conjunto','distancia_ejes')/2, zc=V('conjunto','trocha')/2, a=A/2;
+      return [
+        c([x,0,zc],[x,2*R,zc],[0,0,a+170],'Ø '),
+        c([x,2*R,zc-a],[x,2*R,zc+a],[0,150,0]),
+        c([x,R,zc-a],[x,R+ph,zc-a],[-150,0,0]),
+        c([x,R+ph,zc-a],[x,R+ph,zc-a+pe],[0,70,0])
+      ]; } },
+
+  { id:'ejes', codigo:'C-03', nombre:'Ejes',
+    desc:'Barras de acero que atraviesan las ruedas, mantienen la trocha y se apoyan en las chumaceras.',
+    dims:{ diametro:80, extension:30 },
+    etiq:{ diametro:'Diámetro del eje', extension:'Extensión fuera de la rueda (por lado)' },
+    pos:[0,0,0], cant:()=>'2', build:buildEjes,
+    cotas:()=>{ const d=V('ejes','diametro'), ext=V('ejes','extension'), R=V('ruedas','diametro')/2,
+                A=V('ruedas','ancho'), T=V('conjunto','trocha'), x=-V('conjunto','distancia_ejes')/2;
+      const Lh=T/2+A/2+ext;
+      return [
+        c([x,R-d/2,Lh],[x,R+d/2,Lh],[0,0,150],'Ø '),
+        c([x,R,T/2+A/2],[x,R,Lh],[170,0,0])
+      ]; } },
+
+  { id:'chumaceras', codigo:'C-04', nombre:'Chumaceras / cajas de grasa',
+    desc:'Soportes con cojinete o rodamiento montados en el chasis, en los extremos de cada eje.',
+    dims:{ largo:120, ancho:70, alto:110, holgura:5 },
+    etiq:{ largo:'Largo (eje X)', ancho:'Ancho (eje Z)', alto:'Alto', holgura:'Holgura a la rueda' },
+    pos:[0,0,0], cant:()=>'4', build:buildChumaceras,
+    cotas:()=>{ const Lc=V('chumaceras','largo'), Ac=V('chumaceras','ancho'), Hc=V('chumaceras','alto'),
+                hol=V('chumaceras','holgura'), R=V('ruedas','diametro')/2, A=V('ruedas','ancho'),
+                T=V('conjunto','trocha'), x=-V('conjunto','distancia_ejes')/2;
+      const zc=T/2+A/2+hol+Ac/2;
+      return [
+        c([x-Lc/2,R+Hc/2,zc-Ac/2],[x+Lc/2,R+Hc/2,zc-Ac/2],[0,140,0]),
+        c([x+Lc/2,R-Hc/2,zc],[x+Lc/2,R+Hc/2,zc],[140,0,0]),
+        c([x-Lc/2,R+Hc/2,zc-Ac/2],[x-Lc/2,R+Hc/2,zc+Ac/2],[-140,0,0])
+      ]; } },
+
+  { id:'chasis', codigo:'C-05', nombre:'Chasis o bastidor',
+    desc:'Vigas longitudinales de perfil tubular de acero y travesaños que transmiten el peso a los ejes.',
+    dims:{ largo:1400, ancho:900, alto:150, espesor_viga:60, pared:8 },
+    etiq:{ largo:'Largo', ancho:'Ancho', alto:'Altura de viga', espesor_viga:'Ancho de viga', pared:'Espesor de pared' },
+    pos:[0,0,0], cant:()=>'1', build:buildChasis,
+    cotas:()=>{ const g=alturas(), L=V('chasis','largo'), An=V('chasis','ancho'), e=V('chasis','espesor_viga');
+      return [
+        c([-L/2,g.Zb,-An/2],[L/2,g.Zb,-An/2],[0,0,-170]),
+        c([-L/2,g.Zb,-An/2],[-L/2,g.Zb,An/2],[-170,0,0]),
+        c([L/2,g.Zb,An/2],[L/2,g.Ztop,An/2],[0,0,170]),
+        c([-L/2,g.Ztop,An/2-e],[-L/2,g.Ztop,An/2],[0,50,0])
+      ]; } },
+
+  { id:'tolva', codigo:'C-06', nombre:'Tolva o caja',
+    desc:'Recipiente de lámina de acero en forma de artesa, con borde superior reforzado y paredes frontales.',
+    dims:{ largo:1200, ancho:800, ancho_fondo:500, alto:600, espesor_lamina:6, refuerzo_alto:40, refuerzo_ancho:20 },
+    etiq:{ largo:'Largo', ancho:'Ancho superior', ancho_fondo:'Ancho de fondo', alto:'Altura', espesor_lamina:'Espesor de lámina', refuerzo_alto:'Altura de refuerzo superior', refuerzo_ancho:'Saliente de refuerzo' },
+    pos:[0,0,0], cant:()=>'1', build:buildTolva,
+    cotas:()=>{ const g=alturas(), Lt=V('tolva','largo'), An=V('tolva','ancho'), wb=V('tolva','ancho_fondo'), Alt=V('tolva','alto');
+      return [
+        c([-Lt/2,g.Ztop+Alt,-An/2],[Lt/2,g.Ztop+Alt,-An/2],[0,0,-140]),
+        c([Lt/2,g.Ztop+Alt,-An/2],[Lt/2,g.Ztop+Alt,An/2],[160,0,0]),
+        c([Lt/2,g.Ztop,-wb/2],[Lt/2,g.Ztop,wb/2],[0,0,140]),
+        c([Lt/2,g.Ztop,An/2],[Lt/2,g.Ztop+Alt,An/2],[260,0,0])
+      ]; } },
+
+  { id:'enganche', codigo:'C-07', nombre:'Sistema de enganche y acople',
+    desc:'Placa con orificio y argolla en cada extremo del chasis, para unir coches o conectar a locomotora o malacate.',
+    dims:{ placa_ancho:100, placa_alto:100, placa_esp:20, argolla_radio:50, argolla_tubo:10 },
+    etiq:{ placa_ancho:'Ancho de placa', placa_alto:'Alto de placa', placa_esp:'Espesor de placa', argolla_radio:'Radio de argolla', argolla_tubo:'Diámetro de tubo de argolla' },
+    pos:[0,0,0], cant:()=>'2', build:buildEnganche,
+    cotas:()=>{ const g=alturas(), Lc=V('chasis','largo'), pa=V('enganche','placa_ancho'), ph=V('enganche','placa_alto'), pe=V('enganche','placa_esp');
+      const x0=Lc/2+pe;
+      return [
+        c([x0,g.Zc-ph/2,-pa/2],[x0,g.Zc-ph/2,pa/2],[0,-130,0]),
+        c([x0,g.Zc-ph/2,pa/2],[x0,g.Zc+ph/2,pa/2],[0,0,130]),
+        c([Lc/2,g.Zc+ph/2,pa/2],[x0,g.Zc+ph/2,pa/2],[0,70,0])
+      ]; } },
+
+  { id:'descarga', codigo:'C-08', nombre:'Sistema de descarga (puerta lateral)',
+    desc:'Puerta basculante en el costado de la tolva, con bisagra inferior y pasador, para vaciar la carga.',
+    dims:{ puerta_largo:600, puerta_alto:250, puerta_esp:8, bisagra_diam:20 },
+    etiq:{ puerta_largo:'Largo de puerta', puerta_alto:'Alto de puerta', puerta_esp:'Espesor de puerta', bisagra_diam:'Diámetro de bisagra' },
+    pos:[0,0,0], cant:()=>'1', build:buildDescarga,
+    cotas:()=>{ const g=alturas(), PL=V('descarga','puerta_largo'), PA=V('descarga','puerta_alto'), PE=V('descarga','puerta_esp'),
+                An=V('tolva','ancho'), zD=An/2+PE/2+4;
+      return [
+        c([-PL/2,g.Ztop+PA,zD],[PL/2,g.Ztop+PA,zD],[0,130,0]),
+        c([PL/2,g.Ztop,zD],[PL/2,g.Ztop+PA,zD],[130,0,0])
+      ]; } },
+
+  { id:'freno', codigo:'C-09', nombre:'Sistema de freno (esquemático)',
+    desc:'Palanca de freno de extremo con zapata. Representación esquemática para ubicación y dimensiones generales.',
+    dims:{ zapata_largo:80, zapata_alto:40, palanca_largo:400, palanca_diam:20 },
+    etiq:{ zapata_largo:'Largo de zapata', zapata_alto:'Alto de zapata', palanca_largo:'Longitud de palanca', palanca_diam:'Diámetro de palanca' },
+    pos:[0,0,0], cant:()=>'1 conjunto', build:buildFreno,
+    cotas:()=>{ const g=alturas(), Lc=V('chasis','largo'), zl=V('freno','zapata_largo'), za=V('freno','zapata_alto'), pl=V('freno','palanca_largo');
+      const x=Lc/2+60, yB=g.Zb-za;
+      return [
+        c([x,yB,0],[x,yB+pl,0],[0,0,150]),
+        c([x-zl/2,yB,0],[x+zl/2,yB,0],[0,-100,0])
+      ]; } },
+
+  { id:'asas', codigo:'C-10', nombre:'Asas de empuje',
+    desc:'Asas tubulares en los extremos de la tolva, para empujar la vagoneta de forma segura.',
+    dims:{ asa_largo:600, asa_altura:600, asa_diam:25 },
+    etiq:{ asa_largo:'Longitud de asa', asa_altura:'Altura sobre tolva', asa_diam:'Diámetro de tubo' },
+    pos:[0,0,0], cant:()=>'2', build:buildAsas,
+    cotas:()=>{ const g=alturas(), Lt=V('tolva','largo'), AL=V('asas','asa_largo'), AH=V('asas','asa_altura'), xa=Lt/2+40;
+      return [
+        c([xa,g.Ztop+AH,-AL/2],[xa,g.Ztop+AH,AL/2],[0,120,0]),
+        c([xa,g.Ztop,AL/2],[xa,g.Ztop+AH,AL/2],[0,0,120])
+      ]; } },
+
+  { id:'pernos', codigo:'C-11', nombre:'Pernos, tuercas y pasadores',
+    desc:'Elementos de fijación de las uniones estructurales. Cantidad indicada por lado del chasis.',
+    dims:{ diametro:16, longitud:30, cantidad:4 },
+    etiq:{ diametro:'Diámetro de perno', longitud:'Longitud de caña', cantidad:'Cantidad por lado' },
+    pos:[0,0,0], cant:()=>String(2*Math.max(1,Math.round(V('pernos','cantidad')))), build:buildPernos,
+    cotas:()=>{ const g=alturas(), L=V('chasis','largo'), An=V('chasis','ancho'), d=V('pernos','diametro'), lg=V('pernos','longitud');
+      const x0 = -(L/2-100);
+      return [
+        c([x0,g.Zc,An/2],[x0,g.Zc,An/2+lg],[0,120,0]),
+        c([x0,g.Zc-d/2,An/2+lg/2],[x0,g.Zc+d/2,An/2+lg/2],[80,0,0],'Ø ')
+      ]; } }
+];
+
+// Valores originales de las piezas de fábrica (para restablecer)
+const ORIG = PARTS.filter(p => p.build).map(p => ({ id:p.id, dims:{...p.dims} }));
+
+/* =====================================================================
+   3. ACCESO, GEOMETRÍA BASE Y ELEMENTOS PERSONALIZADOS
+   ===================================================================== */
+const getPart = id => PARTS.find(p => p.id === id);
+const V = (id, k) => getPart(id).dims[k];
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+
+const mat = (h, m = 0.5, r = 0.5) => new THREE.MeshStandardMaterial({ color:h, metalness:m, roughness:r });
+function mesh(geo, h, x, y, z, rot) {
+  const m = new THREE.Mesh(geo, mat(h));
+  m.position.set(x, y, z);
+  if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
+  return m;
+}
+const caja = (w, h, d, col, x, y, z, rot) => mesh(new THREE.BoxGeometry(w, h, d), col, x, y, z, rot);
+
+function cilEje(eje, r, l, col, x, y, z, seg = 24) {
+  const g = new THREE.CylinderGeometry(r, r, l, seg);
+  const rot = eje === 'X' ? [0, 0, Math.PI/2] : eje === 'Z' ? [Math.PI/2, 0, 0] : null;
+  return mesh(g, col, x, y, z, rot);
+}
+
+function prismX(shape, len, col, x, y, z) {
+  const g = new THREE.ExtrudeGeometry(shape, { depth:len, bevelEnabled:false, curveSegments:24 });
+  g.translate(0, 0, -len/2);
+  g.rotateY(Math.PI/2);
+  return mesh(g, col, x, y, z);
+}
+
+const rectPts = (w, h) => [[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]].map(p => new THREE.Vector2(p[0], p[1]));
+function formaTubo(w, h, t) {
+  const s = new THREE.Shape(rectPts(w, h));
+  s.holes.push(new THREE.Path(rectPts(w - 2*t, h - 2*t)));
+  return s;
+}
+function formaTrapecio(wb, wt, h) {
+  return new THREE.Shape([
+    new THREE.Vector2(-wb/2, 0), new THREE.Vector2(wb/2, 0),
+    new THREE.Vector2(wt/2, h),  new THREE.Vector2(-wt/2, h)
+  ]);
+}
+function formaPlacaAgujero(w, h, r) {
+  const s = new THREE.Shape(rectPts(w, h));
+  const ag = new THREE.Path();
+  ag.absarc(0, 0, r, 0, Math.PI*2, true);
+  s.holes.push(ag);
+  return s;
+}
+function formaRiel(cab, th, base) {
+  const hw = 14, hh = 30;
+  const pts = [
+    [-base/2,-th],[base/2,-th],[base/2,-th+10],[hw/2,-th+10],[hw/2,-hh],[cab/2,-hh],[cab/2,0],
+    [-cab/2,0],[-cab/2,-hh],[-hw/2,-hh],[-hw/2,-th+10],[-base/2,-th+10]
+  ];
+  return new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1])));
+}
+
+function buildRueda(R, A, ph, pe, Rh, zc, x, flip) {
+  const a = A/2;
+  let pts = [[Rh,-a],[R+ph,-a],[R+ph,-a+pe],[R,-a+pe],[R,a-8],[R-8,a],[Rh,a]];
+  if (flip) pts = pts.map(([r,y]) => [r,-y]).reverse();
+  const geo = new THREE.LatheGeometry(pts.map(([r,y]) => new THREE.Vector2(r,y)), 48);
+  return mesh(geo, HEX.rueda, x, R, zc, [Math.PI/2, 0, 0]);
+}
+
+function alturas() {
+  const R  = V('ruedas','diametro') / 2;
+  const Zb = R + V('chumaceras','alto') / 2;
+  const H  = V('chasis','alto');
+  return { R, Zb, Zc: Zb + H/2, Ztop: Zb + H };
+}
+
+// Elementos añadidos por el usuario
+const EJE_VEC = { X:[1,0,0], Y:[0,1,0], Z:[0,0,1] };
+const EJE_PERP = { X:[0,1,0], Y:[1,0,0], Z:[1,0,0] };
+const esc = (v, s) => [v[0]*s, v[1]*s, v[2]*s];
+
+function buildCustom(id) {
+  const p = getPart(id), d = p.dims, g = new THREE.Group();
+  if (p.tipo === 'caja') g.add(caja(d.largo, d.alto, d.ancho, p.color ? HEX.tolva : HEX.tolva, 0, 0, 0));
+  else g.add(cilEje(p.eje, d.diametro/2, d.longitud, HEX.tolva, 0, 0, 0));
+  return g;
+}
+
+function cotasCustom(id) {
+  const p = getPart(id), d = p.dims;
+  if (p.tipo === 'caja') {
+    const L = d.largo/2, H = d.alto/2, A = d.ancho/2;
+    return [
+      c([-L,H,-A],[L,H,-A],[0,0,-120]),
+      c([L,-H,A],[L,H,A],[120,0,0]),
+      c([L,H,-A],[L,H,A],[0,120,0])
+    ];
+  }
+  const e = EJE_VEC[p.eje], u = EJE_PERP[p.eje], r = d.diametro/2, Lh = d.longitud/2;
+  return [
+    c(sumar(esc(e,-Lh), esc(u,r)), sumar(esc(e,Lh), esc(u,r)), esc(u, r+120)),
+    c(esc(u,-r), esc(u,r), esc(e, Lh+120), 'Ø ')
+  ];
+}
+
+let customN = 0;
+function crearCustom(o) {
+  customN++;
+  const id = o.id || ('custom' + customN + '_' + Date.now().toString(36));
+  const esCaja = o.tipo === 'caja';
+  const p = {
+    id, codigo: o.codigo || ('C-' + (11 + customN)),
+    nombre: o.nombre || (esCaja ? 'Elemento caja' : 'Elemento cilíndrico'),
+    desc: 'Elemento añadido al esquema final.',
+    dims: { ...o.dims },
+    etiq: esCaja ? { largo:'Largo', alto:'Alto', ancho:'Ancho' } : { diametro:'Diámetro', longitud:'Longitud' },
+    pos: o.pos ? [...o.pos] : [0, 800, 0],
+    cant: () => '1',
+    build: () => buildCustom(id),
+    cotas: () => cotasCustom(id),
+    custom: true, tipo: o.tipo, eje: o.eje || 'X',
+    color: o.color || null, incluido: o.incluido !== false,
+    nombresCota: esCaja ? ['Largo','Alto','Ancho'] : ['Longitud','Diámetro']
+  };
+  PARTS.push(p);
+  return p;
+}
+
+/* =====================================================================
+   4. CONSTRUCTORES DE PIEZAS DE FÁBRICA (mm; Y = vertical, X = largo, Z = ancho)
+   ===================================================================== */
+function buildRieles() {
+  const g = new THREE.Group();
+  const L = V('rieles','largo'), cab = V('rieles','ancho_cabeza'), th = V('rieles','alto_perfil'), base = V('rieles','ancho_base');
+  const T = V('conjunto','trocha');
+  [-1, 1].forEach(s => g.add(prismX(formaRiel(cab, th, base), L, HEX.riel, 0, 0, s*T/2)));
+  return g;
+}
+
+function buildRuedas() {
+  const g = new THREE.Group();
+  const R = V('ruedas','diametro')/2, A = V('ruedas','ancho');
+  const ph = V('ruedas','pestana_alto'), pe = V('ruedas','pestana_esp');
+  const Rh = V('ejes','diametro')/2;
+  const dist = V('conjunto','distancia_ejes'), T = V('conjunto','trocha');
+  [-1, 1].forEach(sx => [-1, 1].forEach(s => {
+    g.add(buildRueda(R, A, ph, pe, Rh, s*T/2, sx*dist/2, s < 0));
+  }));
+  return g;
+}
+
+function buildEjes() {
+  const g = new THREE.Group();
+  const d = V('ejes','diametro'), ext = V('ejes','extension');
+  const T = V('conjunto','trocha'), A = V('ruedas','ancho');
+  const Lh = T + A + 2*ext;
+  const R = V('ruedas','diametro')/2, dist = V('conjunto','distancia_ejes');
+  [-1, 1].forEach(sx => g.add(cilEje('Z', d/2, Lh, HEX.eje, sx*dist/2, R, 0)));
+  return g;
+}
+
+function buildChumaceras() {
+  const g = new THREE.Group();
+  const Lc = V('chumaceras','largo'), Ac = V('chumaceras','ancho'), Hc = V('chumaceras','alto');
+  const hol = V('chumaceras','holgura');
+  const T = V('conjunto','trocha'), A = V('ruedas','ancho');
+  const dist = V('conjunto','distancia_ejes'), R = V('ruedas','diametro')/2;
+  const zc = T/2 + A/2 + hol + Ac/2;
+  [-1, 1].forEach(sx => [-1, 1].forEach(s => {
+    const x = sx*dist/2, z = s*zc;
+    g.add(caja(Lc, Hc, Ac, HEX.chum, x, R, z));
+    g.add(cilEje('Z', Hc*0.36, Ac + 16, HEX.pasador, x, R, z));
+  }));
+  return g;
+}
+
+function buildChasis() {
+  const g = new THREE.Group();
+  const { Zc } = alturas();
+  const L = V('chasis','largo'), An = V('chasis','ancho'), H = V('chasis','alto');
+  const e = V('chasis','espesor_viga'), t = V('chasis','pared');
+  [-1, 1].forEach(s => g.add(prismX(formaTubo(e, H, t), L, HEX.chasis, 0, Zc, s*(An/2 - e/2))));
+  [-1, 0, 1].forEach(k => g.add(caja(e, H, An - 2*e, HEX.chasis, k*(L/2 - e/2), Zc, 0)));
+  return g;
+}
+
+function buildTolva() {
+  const g = new THREE.Group();
+  const { Ztop } = alturas();
+  const Lt = V('tolva','largo'), An = V('tolva','ancho'), wb = V('tolva','ancho_fondo'), Alt = V('tolva','alto');
+  const esp = V('tolva','espesor_lamina'), rA = V('tolva','refuerzo_alto'), rE = V('tolva','refuerzo_ancho');
+  g.add(caja(Lt, esp, wb, HEX.tolva, 0, Ztop + esp/2, 0));
+  const dz = (An - wb)/2, th = Math.atan2(dz, Alt), hs = Math.hypot(dz, Alt);
+  [-1, 1].forEach(s => {
+    g.add(caja(Lt, hs, esp, HEX.tolva, 0, Ztop + Alt/2, s*(wb + An)/4, [s*th, 0, 0]));
+    g.add(caja(Lt, rA, rE, HEX.refuerzo, 0, Ztop + Alt - rA/2, s*(An/2 + rE/2)));
+  });
+  [-1, 1].forEach(k => g.add(prismX(formaTrapecio(wb, An, Alt), esp, HEX.tolva, k*(Lt/2 - esp/2), Ztop, 0)));
+  return g;
+}
+
+function buildEnganche() {
+  const g = new THREE.Group();
+  const { Zc } = alturas();
+  const Lc = V('chasis','largo'), pa = V('enganche','placa_ancho'), ph = V('enganche','placa_alto');
+  const pe = V('enganche','placa_esp'), ar = V('enganche','argolla_radio'), at = V('enganche','argolla_tubo');
+  [-1, 1].forEach(sx => {
+    g.add(prismX(formaPlacaAgujero(pa, ph, pa*0.18), pe, HEX.enganche, sx*(Lc/2 + pe/2), Zc, 0));
+    g.add(mesh(new THREE.TorusGeometry(ar, at, 14, 36), HEX.enganche,
+               sx*(Lc/2 + pe + at), Zc, 0, [0, Math.PI/2, 0]));
+  });
+  return g;
+}
+
+function buildDescarga() {
+  const g = new THREE.Group();
+  const { Ztop } = alturas();
+  const An = V('tolva','ancho');
+  const PL = V('descarga','puerta_largo'), PA = V('descarga','puerta_alto');
+  const PE = V('descarga','puerta_esp'), BD = V('descarga','bisagra_diam');
+  const zD = An/2 + PE/2 + 4;
+  g.add(caja(PL, PA, PE, HEX.puerta, 0, Ztop + PA/2, zD));
+  g.add(cilEje('X', BD/2, PL, HEX.pasador, 0, Ztop, zD));
+  [-1, 1].forEach(k => g.add(cilEje('X', BD*0.7, 60, HEX.pasador, k*PL*0.35, Ztop, zD)));
+  g.add(caja(60, 20, 20, HEX.pasador, 0, Ztop + PA*0.5, zD + PE/2 + 10));
+  return g;
+}
+
+function buildFreno() {
+  const g = new THREE.Group();
+  const { Zb } = alturas();
+  const Lc = V('chasis','largo');
+  const zl = V('freno','zapata_largo'), za = V('freno','zapata_alto');
+  const pl = V('freno','palanca_largo'), pd = V('freno','palanca_diam');
+  [-1, 1].forEach(sx => {
+    const x = sx*(Lc/2 + 60);
+    const yB = Zb - za;
+    g.add(caja(zl, za, 70, HEX.freno, x, Zb - za/2, 0));
+    g.add(cilEje('Y', pd/2, pl, HEX.freno, x, yB + pl/2, 0));
+    g.add(cilEje('Z', pd/2, 120, HEX.freno, x, yB + pl, 0));
+  });
+  return g;
+}
+
+function buildAsas() {
+  const g = new THREE.Group();
+  const { Ztop } = alturas();
+  const Lt = V('tolva','largo'), AL = V('asas','asa_largo'), AH = V('asas','asa_altura'), AD = V('asas','asa_diam');
+  [-1, 1].forEach(sx => {
+    const x = sx*(Lt/2 + 40);
+    const curva = new THREE.CatmullRomCurve3([
+      V3(x, Ztop, -AL/2), V3(x, Ztop + AH, -AL/2), V3(x, Ztop + AH, AL/2), V3(x, Ztop, AL/2)
+    ]);
+    g.add(mesh(new THREE.TubeGeometry(curva, 40, AD/2, 12, false), HEX.asa, 0, 0, 0));
+  });
+  return g;
+}
+
+function buildPernos() {
+  const g = new THREE.Group();
+  const { Zc } = alturas();
+  const L = V('chasis','largo'), An = V('chasis','ancho');
+  const n = Math.max(1, Math.round(V('pernos','cantidad')));
+  const d = V('pernos','diametro'), lg = V('pernos','longitud');
+  [-1, 1].forEach(sz => {
+    for (let i = 0; i < n; i++) {
+      const x = n === 1 ? 0 : -(L/2 - 100) + i*((L - 200)/(n - 1));
+      g.add(cilEje('Z', d/2, lg, HEX.perno, x, Zc, sz*(An/2 + lg/2)));
+      g.add(mesh(new THREE.CylinderGeometry(d*0.9, d*0.9, d*0.6, 6), HEX.perno,
+                 x, Zc, sz*(An/2 + lg + d*0.3), [Math.PI/2, 0, 0]));
+    }
+  });
+  return g;
+}
+
+/* =====================================================================
+   5. ESCENA, CÁMARA Y RENDER
+   ===================================================================== */
+const vistaEl = document.getElementById('vista');
+const cotEl = document.getElementById('cotas');
+const cotCtx = cotEl.getContext('2d');
+const renderer = new THREE.WebGLRenderer({ antialias:true, preserveDrawingBuffer:true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+vistaEl.insertBefore(renderer.domElement, cotEl);
+const el = renderer.domElement;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xe9edf2);
+const camera = new THREE.PerspectiveCamera(40, 1, 10, 60000);
+scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa5b1, 0.5));
+const luz1 = new THREE.DirectionalLight(0xffffff, 0.9); luz1.position.set(3000, 5000, 4000); scene.add(luz1);
+const luz2 = new THREE.DirectionalLight(0xffffff, 0.35); luz2.position.set(-3000, 2000, -2000); scene.add(luz2);
+
+const grid = new THREE.GridHelper(8000, 80, 0x94a3b8, 0xcbd5e1);
+grid.position.y = -65;
+scene.add(grid);
+
+const partsGroup = new THREE.Group();
+scene.add(partsGroup);
+let grupos = {};
+
+const ayuda = new THREE.Mesh(
+  new THREE.PlaneGeometry(6000, 6000),
+  new THREE.MeshBasicMaterial({ color:0x3b82f6, transparent:true, opacity:0.12, side:THREE.DoubleSide, depthWrite:false })
+);
+ayuda.visible = false;
+scene.add(ayuda);
+
+const ORB_DEF = { th:0.8, ph:1.0, r:4200, tgt:[0, 350, 0] };
+const orb = { th:0.8, ph:1.0, r:4200, tgt:new THREE.Vector3(0, 350, 0) };
+function camUpdate() {
+  const s = Math.sin(orb.ph);
+  camera.position.set(
+    orb.tgt.x + orb.r*s*Math.cos(orb.th),
+    orb.tgt.y + orb.r*Math.cos(orb.ph),
+    orb.tgt.z + orb.r*s*Math.sin(orb.th)
+  );
+  camera.lookAt(orb.tgt);
+}
+function ajustar() {
+  const w = vistaEl.clientWidth, h = vistaEl.clientHeight;
+  renderer.setSize(w, h);
+  cotEl.width = w; cotEl.height = h;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', ajustar);
+
+/* =====================================================================
+   6. MODELO, DESPIECE, COLOR Y VISIBILIDAD
+   ===================================================================== */
+let selSet = new Set();
+let sel = null;
+let verModo = 'conjunto';
+let explode = 0;
+let partOff = {};
+let formTipo = 'caja';
+
+const modelos = () => PARTS.filter(p => p.build && p.incluido !== false);
+
+function colorear(g, hex) {
+  g.traverse(o => { if (o.isMesh && o.material) o.material.color.set(hex); });
+}
+
+function construirTodo() {
+  while (partsGroup.children.length) {
+    const g = partsGroup.children[0];
+    partsGroup.remove(g);
+    g.traverse(o => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) o.material.dispose();
+    });
+  }
+  grupos = {};
+  PARTS.forEach(p => {
+    if (!p.build || p.incluido === false) return;
+    const g = p.build();
+    g.position.set(p.pos[0], p.pos[1], p.pos[2]);
+    if (p.color) colorear(g, p.color);
+    const meshes = [];
+    g.traverse(o => { if (o.isMesh) meshes.push(o); });
+    meshes.forEach(o => {
+      o.userData.partId = p.id;
+      o.userData.lb = o.position.clone();
+      o.add(new THREE.LineSegments(
+        new THREE.EdgesGeometry(o.geometry, 20),
+        new THREE.LineBasicMaterial({ color:0x0f172a, transparent:true, opacity:0.45 })
+      ));
+    });
+    partsGroup.add(g);
+    grupos[p.id] = g;
+  });
+  resaltar();
+  aplicarVisibilidad();
+  actualizarDespiece();
+  guardarAuto();
+}
+
+function resaltar() {
+  Object.entries(grupos).forEach(([id, g]) => g.traverse(o => {
+    if (o.isMesh && o.material && o.material.emissive)
+      o.material.emissive.setHex(selSet.has(id) ? 0x1d4ed8 : 0x000000);
+  }));
+}
+
+function aplicarVisibilidad() {
+  PARTS.forEach(p => {
+    const g = grupos[p.id];
+    if (g) g.visible = verModo === 'conjunto' || selSet.has(p.id);
+  });
+}
+
+function actualizarDespiece() {
+  const items = [];
+  Object.entries(grupos).forEach(([id, g]) => {
+    g.traverse(o => {
+      if (o.isMesh && o.userData.lb)
+        items.push({ o, id, base: o.userData.lb.clone().add(g.position) });
+    });
+  });
+  partOff = {};
+  if (!items.length) return;
+  const cen = new THREE.Vector3();
+  items.forEach(it => cen.add(it.base));
+  cen.divideScalar(items.length);
+  items.forEach(it => {
+    const d = it.base.clone().sub(cen);
+    const L = d.length();
+    const dir = L > 1 ? d.clone().divideScalar(L) : new THREE.Vector3(0, 1, 0);
+    const off = d.clone().multiplyScalar(explode * 0.8).add(dir.clone().multiplyScalar(explode * 150));
+    it.o.position.copy(it.o.userData.lb).add(off);
+    (partOff[it.id] = partOff[it.id] || []).push({ base: it.base, off });
+  });
+}
+
+function offsetCercano(id, pt) {
+  const lst = partOff[id];
+  if (!lst || !lst.length) return [0, 0, 0];
+  let best = null, bd = Infinity;
+  lst.forEach(e => {
+    const d = (e.base.x-pt[0])**2 + (e.base.y-pt[1])**2 + (e.base.z-pt[2])**2;
+    if (d < bd) { bd = d; best = e; }
+  });
+  return [best.off.x, best.off.y, best.off.z];
+}
+
+function encuadrar() {
+  const box = new THREE.Box3();
+  let any = false;
+  Object.values(grupos).forEach(g => {
+    if (!g.visible) return;
+    box.expandByObject(g);
+    any = true;
+  });
+  if (!any) return;
+  const ctr = box.getCenter(new THREE.Vector3());
+  const s = box.getSize(new THREE.Vector3());
+  orb.tgt.copy(ctr);
+  orb.r = Math.min(20000, Math.max(600, s.length() * 1.1));
+}
+
+function volverConjunto() {
+  orb.tgt.set(ORB_DEF.tgt[0], ORB_DEF.tgt[1], ORB_DEF.tgt[2]);
+  orb.r = ORB_DEF.r;
+}
+
+/* =====================================================================
+   7. SELECCIÓN Y MOVIMIENTO EN PLANOS
+   ===================================================================== */
+let modo = 'orbit';
+const NORM = { XZ:new THREE.Vector3(0,1,0), XY:new THREE.Vector3(0,0,1), ZY:new THREE.Vector3(1,0,0) };
+const ray = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+let arrastre = null;
+
+function setNDC(e) {
+  const r = el.getBoundingClientRect();
+  ndc.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+  ndc.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+  ray.setFromCamera(ndc, camera);
+}
+function visibleEnArbol(o) {
+  for (let p = o; p; p = p.parent) if (!p.visible) return false;
+  return true;
+}
+function parteEn(e) {
+  setNDC(e);
+  const hits = ray.intersectObjects(partsGroup.children, true);
+  for (const h of hits) {
+    if (!visibleEnArbol(h.object)) continue;
+    let o = h.object;
+    while (o && !o.userData.partId) o = o.parent;
+    if (o) return o.userData.partId;
+  }
+  return null;
+}
+
+el.addEventListener('pointerdown', e => {
+  const id = parteEn(e);
+  if (id) {
+    if (e.shiftKey || e.ctrlKey || e.metaKey) alternar(id);
+    else seleccionarUna(id);
+    if (modo !== 'orbit' && id === sel) {
+      const p = getPart(id);
+      const P = V3(p.pos[0], p.pos[1], p.pos[2]);
+      const plano = new THREE.Plane().setFromNormalAndCoplanarPoint(NORM[modo], P);
+      const hit = new THREE.Vector3();
+      if (ray.ray.intersectPlane(plano, hit)) {
+        arrastre = { id, plano, off: hit.clone().sub(P) };
+        el.setPointerCapture(e.pointerId);
+        return;
+      }
+    }
+  }
+  arrastre = { orbit:true, x:e.clientX, y:e.clientY, moved:false, clic:!id };
+  el.setPointerCapture(e.pointerId);
+});
+
+el.addEventListener('pointermove', e => {
+  if (!arrastre) return;
+  if (arrastre.orbit) {
+    if (Math.abs(e.clientX - arrastre.x) + Math.abs(e.clientY - arrastre.y) > 2) arrastre.moved = true;
+    orb.th -= (e.clientX - arrastre.x) * 0.006;
+    orb.ph = Math.min(Math.PI - 0.03, Math.max(0.03, orb.ph - (e.clientY - arrastre.y) * 0.006));
+    arrastre.x = e.clientX; arrastre.y = e.clientY;
+    return;
+  }
+  setNDC(e);
+  const hit = new THREE.Vector3();
+  if (!ray.ray.intersectPlane(arrastre.plano, hit)) return;
+  const np = hit.sub(arrastre.off);
+  const p = getPart(arrastre.id);
+  if (modo === 'XZ') np.y = p.pos[1];
+  if (modo === 'XY') np.z = p.pos[2];
+  if (modo === 'ZY') np.x = p.pos[0];
+  p.pos = [Math.round(np.x), Math.round(np.y), Math.round(np.z)];
+  aplicarPos(p);
+});
+
+const soltar = () => {
+  if (arrastre && arrastre.orbit && arrastre.clic && !arrastre.moved) limpiar();
+  arrastre = null;
+};
+el.addEventListener('pointerup', soltar);
+el.addEventListener('pointercancel', () => { arrastre = null; });
+
+el.addEventListener('wheel', e => {
+  e.preventDefault();
+  orb.r = Math.min(20000, Math.max(600, orb.r * (1 + e.deltaY * 0.001)));
+}, { passive:false });
+
+function aplicarPos(p) {
+  const g = grupos[p.id];
+  if (g) g.position.set(p.pos[0], p.pos[1], p.pos[2]);
+  actualizarDespiece();
+  if (sel === p.id) {
+    document.querySelectorAll('#editor [data-pos]').forEach(inp => {
+      if (document.activeElement !== inp) inp.value = aUni(p.pos[+inp.dataset.pos]);
+    });
+  }
+  posicionarAyuda();
+  guardarAuto();
+}
+
+function posicionarAyuda() {
+  if (modo === 'orbit' || !sel || !chkPlanos.checked) { ayuda.visible = false; return; }
+  const p = getPart(sel);
+  if (!p || !p.build) { ayuda.visible = false; return; }
+  ayuda.visible = true;
+  ayuda.rotation.set(0, 0, 0);
+  if (modo === 'XZ') { ayuda.rotation.x = -Math.PI/2; ayuda.position.set(0, p.pos[1], 0); }
+  if (modo === 'XY') { ayuda.position.set(0, 0, p.pos[2]); }
+  if (modo === 'ZY') { ayuda.rotation.y = Math.PI/2; ayuda.position.set(p.pos[0], 0, 0); }
+}
+
+/* =====================================================================
+   8. INTERFAZ: LISTA, TABLA, EDITOR, ELEMENTOS Y PANELES
+   ===================================================================== */
+const lista = document.getElementById('lista');
+const tbody = document.getElementById('tbody');
+const ed = document.getElementById('editor');
+const chkPlanos = document.getElementById('chkPlanos');
+const chkCotas = document.getElementById('chkCotas');
+const hint = document.getElementById('hint');
+const rngExp = document.getElementById('rngExp');
+const lblExp = document.getElementById('lblExp');
+
+function renderLista() {
+  lista.innerHTML = PARTS.map(p => {
+    const fuera = p.build && p.incluido === false;
+    return `<li data-id="${p.id}" class="${p.id === sel ? 'act' : ''} ${fuera ? 'off' : ''}">`
+      + `<input type="checkbox" data-chk="${p.id}" ${selSet.has(p.id) ? 'checked' : ''}>`
+      + `<span class="cod">${p.codigo}</span><span>${p.nombre}${fuera ? ' (fuera del esquema)' : ''}</span></li>`;
+  }).join('');
+}
+lista.addEventListener('click', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const li = e.target.closest('li');
+  if (li) seleccionarUna(li.dataset.id);
+});
+lista.addEventListener('change', e => {
+  if (e.target.dataset.chk) alternar(e.target.dataset.chk);
+});
+
+function renderTabla() {
+  let h = '';
+  PARTS.forEach(p => {
+    const keys = Object.keys(p.dims);
+    keys.forEach((k, i) => {
+      h += `<tr data-id="${p.id}" class="${selSet.has(p.id) ? 'sel' : ''}">`;
+      if (i === 0) h += `<td rowspan="${keys.length}">${p.codigo}</td><td rowspan="${keys.length}">${p.nombre}</td>`;
+      h += `<td>${p.etiq[k]}</td>`
+         + `<td class="num"><input type="number" step="any" value="${aUni(p.dims[k])}" data-tid="${p.id}" data-tkey="${k}"></td>`
+         + `<td>${UNIDADES[UNI].n}</td></tr>`;
+    });
+  });
+  tbody.innerHTML = h;
+}
+function marcarTabla() {
+  tbody.querySelectorAll('tr').forEach(tr => tr.classList.toggle('sel', selSet.has(tr.dataset.id)));
+}
+tbody.addEventListener('click', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const tr = e.target.closest('tr');
+  if (!tr) return;
+  if (e.ctrlKey || e.shiftKey || e.metaKey) alternar(tr.dataset.id);
+  else seleccionarUna(tr.dataset.id);
+});
+tbody.addEventListener('change', e => {
+  const t = e.target;
+  if (!t.dataset.tkey) return;
+  const v = parseFloat(t.value);
+  if (isNaN(v)) return;
+  getPart(t.dataset.tid).dims[t.dataset.tkey] = aMM(v);
+  construirTodo();
+  if (sel === t.dataset.tid) renderEditor();
+  posicionarAyuda();
+});
+
+function setTablaValor(id, k) {
+  const inp = document.querySelector(`[data-tid="${id}"][data-tkey="${k}"]`);
+  if (inp) inp.value = aUni(getPart(id).dims[k]);
+}
+
+function renderEditor() {
+  const tit = document.getElementById('tituloEd');
+  if (!sel || !getPart(sel)) {
+    tit.textContent = 'Editor de pieza';
+    ed.innerHTML = '<p class="muted">Seleccione una pieza en el modelo, en la lista o en la tabla.</p>';
+    return;
+  }
+  const p = getPart(sel);
+  tit.textContent = 'Editor: ' + p.codigo;
+  let h = `<p><b>${p.nombre}</b><br><span class="muted">${p.desc}</span></p>`;
+  if (selSet.size > 1)
+    h += `<p class="aviso">${selSet.size} piezas seleccionadas. Este editor cambia solo la pieza activa.</p>`;
+  h += '<div class="grid2">';
+  Object.keys(p.dims).forEach(k => {
+    h += `<label>${p.etiq[k]} <span class="u">(${UNIDADES[UNI].n})</span><input type="number" step="any" data-key="${k}" value="${aUni(p.dims[k])}"></label>`;
+  });
+  h += '</div>';
+  if (p.build) {
+    h += `<h4>Posición del conjunto (${UNIDADES[UNI].n})</h4><div class="grid3">`
+       + ['X','Y','Z'].map((a, i) => `<label>${a}<input type="number" step="any" data-pos="${i}" value="${aUni(p.pos[i])}"></label>`).join('')
+       + '</div>';
+    h += `<h4>Color</h4>${paletaHTML(p)}`;
+    h += '<p><button id="btnSolo" class="pri">Ver solo esta pieza</button></p>';
+  }
+  h += '<p><button id="btnRest" class="sec">Restablecer esta pieza</button>';
+  if (p.custom) h += ' <button id="btnEliminar" style="background:#b91c1c">Eliminar elemento</button>';
+  h += '</p>';
+  ed.innerHTML = h;
+}
+
+function paletaHTML(p) {
+  return `<div class="pal">${PALETA.map(col => `<button class="sw" data-color="${col}" style="background:${col}" title="${col}"></button>`).join('')}</div>`
+    + `<div class="btnline"><label>Color personalizado <input type="color" id="colorPick" value="${p.color || '#6b7785'}"></label>`
+    + `<button class="sec" id="btnColorOrig">Color original</button></div>`;
+}
+
+function setColor(id, hex) {
+  const p = getPart(id);
+  p.color = hex;
+  if (grupos[id]) colorear(grupos[id], hex);
+  guardarAuto();
+  renderEditor();
+}
+
+ed.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'colorPick' && sel) { setColor(sel, t.value); return; }
+  if (!sel) return;
+  const p = getPart(sel);
+  if (t.dataset.key !== undefined) {
+    const v = parseFloat(t.value);
+    if (isNaN(v)) return;
+    p.dims[t.dataset.key] = aMM(v);
+    setTablaValor(p.id, t.dataset.key);
+    construirTodo();
+    posicionarAyuda();
+  } else if (t.dataset.pos !== undefined) {
+    const v = parseFloat(t.value);
+    if (isNaN(v)) return;
+    p.pos[+t.dataset.pos] = aMM(v);
+    aplicarPos(p);
+  }
+});
+ed.addEventListener('click', e => {
+  if (!sel) return;
+  const t = e.target;
+  if (t.dataset.color) { setColor(sel, t.dataset.color); return; }
+  if (t.id === 'btnColorOrig') { getPart(sel).color = null; construirTodo(); renderEditor(); return; }
+  if (t.id === 'btnSolo') { verSolo(sel); return; }
+  if (t.id === 'btnEliminar') { eliminarCustom(sel); return; }
+  if (t.id !== 'btnRest') return;
+  const p = getPart(sel), o = ORIG.find(x => x.id === sel);
+  if (o) p.dims = { ...o.dims };
+  p.pos = [0, 0, 0];
+  p.color = null;
+  construirTodo();
+  renderTabla();
+  refrescar();
+});
+
+/* ---- Elementos y colores: quitar piezas del esquema, agregar y eliminar ---- */
+function renderElementos() {
+  const box = document.getElementById('elBox');
+  let h = '<h4>Piezas en el esquema final</h4>'
+        + '<p class="ayuda">Desmarque una pieza para quitarla del modelo, de la ficha y de las páginas del documento. Los elementos añadidos pueden eliminarse por completo.</p>';
+  PARTS.filter(p => p.build).forEach(p => {
+    h += `<div class="btnline" style="justify-content:space-between">`
+       + `<label class="chk"><input type="checkbox" data-inc="${p.id}" ${p.incluido !== false ? 'checked' : ''}> ${p.codigo} ${p.nombre}</label>`
+       + (p.custom ? `<button style="background:#b91c1c" data-delc="${p.id}">Eliminar</button>` : '')
+       + `</div>`;
+  });
+  const campos = formTipo === 'caja' ? [['Largo',300],['Alto',100],['Ancho',200]] : [['Diámetro',100],['Longitud',300]];
+  h += `<h4>Agregar elemento</h4>`
+     + `<div class="grid2"><label>Tipo<select id="nTipo"><option value="caja" ${formTipo==='caja'?'selected':''}>Caja / placa</option><option value="cilindro" ${formTipo==='cilindro'?'selected':''}>Cilindro / eje / tubo</option></select></label>`
+     + `<label>Nombre<input type="text" id="nNombre" value="Elemento nuevo"></label></div>`;
+  if (formTipo === 'cilindro')
+    h += `<div class="grid2"><label>Eje<select id="nEje"><option>X</option><option>Y</option><option>Z</option></select></label><span></span></div>`;
+  h += '<div class="grid3">' + campos.map((f, i) =>
+         `<label>${f[0]} <span class="u">(${UNIDADES[UNI].n})</span><input type="number" step="any" id="nD${i}" value="${aUni(f[1])}"></label>`).join('')
+     + '</div>';
+  h += `<div class="btnline"><label>Color <input type="color" id="nColor" value="#6b7785"></label>`
+     + `<button class="pri" id="btnCrear">Agregar al esquema</button></div>`;
+  box.innerHTML = h;
+}
+
+document.getElementById('elBox').addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'nTipo') { formTipo = t.value; renderElementos(); return; }
+  if (t.dataset.inc) {
+    const p = getPart(t.dataset.inc);
+    p.incluido = t.checked;
+    construirTodo();
+    renderTabla();
+    refrescar();
+    renderDocumento();
+  }
+});
+document.getElementById('elBox').addEventListener('click', e => {
+  const t = e.target;
+  if (t.dataset.delc) { eliminarCustom(t.dataset.delc); return; }
+  if (t.id !== 'btnCrear') return;
+  const v = [0,1,2].map(i => { const n = parseFloat(document.getElementById('nD'+i)?.value); return isNaN(n) ? 100 : aMM(n); });
+  const nombre = (document.getElementById('nNombre').value || 'Elemento nuevo').trim();
+  const color = document.getElementById('nColor').value;
+  const o = formTipo === 'caja'
+    ? { tipo:'caja', nombre, dims:{ largo:v[0], alto:v[1], ancho:v[2] }, color }
+    : { tipo:'cilindro', nombre, eje:(document.getElementById('nEje')||{value:'X'}).value, dims:{ diametro:v[0], longitud:v[1] }, color };
+  const p = crearCustom(o);
+  construirTodo();
+  renderLista();
+  renderTabla();
+  renderElementos();
+  renderDocumento();
+  seleccionarUna(p.id);
+});
+
+function eliminarCustom(id) {
+  const i = PARTS.findIndex(p => p.id === id);
+  if (i < 0 || !PARTS[i].custom) return;
+  if (!confirm('¿Eliminar este elemento del esquema?')) return;
+  PARTS.splice(i, 1);
+  paginas.forEach(pg => { pg.piezas = pg.piezas.filter(x => x !== id); pg.noMed = pg.noMed.filter(k => !k.startsWith(id + '|')); });
+  selSet.delete(id);
+  if (sel === id) sel = null;
+  construirTodo();
+  renderTabla();
+  renderElementos();
+  renderDocumento();
+  refrescar();
+}
+
+/* ---- Selección y visualización ---- */
+function refrescar() {
+  if (sel && !getPart(sel)) sel = null;
+  if (sel && !selSet.has(sel)) sel = selSet.size ? [...selSet][selSet.size - 1] : null;
+  renderLista();
+  resaltar();
+  aplicarVisibilidad();
+  if (verModo === 'aislada' && selSet.size) encuadrar();
+  marcarTabla();
+  renderEditor();
+  posicionarAyuda();
+  const n = selSet.size;
+  document.getElementById('lblSel').textContent = n ? `(${n} seleccionada${n > 1 ? 's' : ''})` : '(ninguna)';
+  actualizarHint();
+  guardarAuto();
+}
+function seleccionarUna(id) { selSet = new Set([id]); sel = id; refrescar(); }
+function alternar(id) {
+  if (selSet.has(id)) selSet.delete(id); else selSet.add(id);
+  sel = id;
+  refrescar();
+}
+function seleccionarTodo() { selSet = new Set(modelos().map(p => p.id)); sel = modelos()[0]?.id || null; refrescar(); }
+function limpiar() { selSet = new Set(); sel = null; refrescar(); }
+
+function verSolo(id) {
+  selSet = new Set([id]); sel = id;
+  setVerModo('aislada');
+}
+
+function setVerModo(m) {
+  verModo = m;
+  document.querySelectorAll('input[name="verModo"]').forEach(r => { r.checked = r.value === m; });
+  if (m === 'conjunto') volverConjunto();
+  refrescar();
+}
+document.querySelectorAll('input[name="verModo"]').forEach(r =>
+  r.addEventListener('change', () => setVerModo(r.value)));
+
+function actualizarHint() {
+  if (verModo === 'aislada' && !selSet.size) {
+    hint.textContent = 'Vista aislada: marque una o más piezas en la lista para verlas.';
+    return;
+  }
+  hint.textContent = modo === 'orbit'
+    ? 'Arrastre: girar · Rueda: zoom · Clic: seleccionar · Ctrl/Mayús + clic: varias · Clic en vacío: limpiar'
+    : 'Modo mover: arrastre la pieza activa dentro del plano azul';
+}
+
+document.querySelectorAll('input[name="modo"]').forEach(r =>
+  r.addEventListener('change', () => { modo = r.value; actualizarHint(); posicionarAyuda(); }));
+chkPlanos.addEventListener('change', () => { grid.visible = chkPlanos.checked; posicionarAyuda(); });
+
+/* ---- Paneles ---- */
+function setTab(t) {
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  document.querySelectorAll('.panel').forEach(p => p.style.display = p.id === 'p-' + t ? 'block' : 'none');
+  if (t === 'elementos') renderElementos();
+  if (t === 'documento') renderDocumento();
+}
+document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+/* ---- Despiece ---- */
+rngExp.addEventListener('input', () => {
+  explode = rngExp.value / 100;
+  lblExp.textContent = rngExp.value + '%';
+  actualizarDespiece();
+  guardarAuto();
+});
+
+/* ---- Vistas ---- */
+const VISTAS = { iso:[0.8, 1.0], planta:[0, 0.03], frente:[0, Math.PI/2], lateral:[Math.PI/2, Math.PI/2] };
+document.querySelectorAll('[data-vista]').forEach(b => b.addEventListener('click', () => {
+  const v = VISTAS[b.dataset.vista];
+  orb.th = v[0]; orb.ph = v[1];
+}));
+
+/* ---- Unidades ---- */
+document.getElementById('unidad').addEventListener('change', e => {
+  UNI = e.target.value;
+  renderTabla();
+  renderEditor();
+  renderElementos();
+  renderDocumento();
+  guardarAuto();
+});
+
+/* =====================================================================
+   9. ACOTACIONES
+   ===================================================================== */
+function nombreCota(p, i) {
+  return (p.nombresCota || NOMBRES_COTA[p.id] || [])[i] || ('Medida ' + (i + 1));
+}
+
+// Medidas de las piezas indicadas. Cada una lleva una clave estable "pieza|índice".
+function medidas(partes) {
+  const out = [];
+  partes.forEach(p => {
+    if (!p.cotas) return;
+    p.cotas().forEach((m, i) => {
+      const aB = sumar(m.a, p.pos), bB = sumar(m.b, p.pos);
+      const d = Math.hypot(bB[0]-aB[0], bB[1]-aB[1], bB[2]-aB[2]);
+      if (d < 1) return;                       // sin longitud real: no se acota
+      const a = sumar(aB, offsetCercano(p.id, aB));
+      const b = sumar(bB, offsetCercano(p.id, bB));
+      out.push({ key:p.id + '|' + i, pid:p.id, nombre:nombreCota(p, i), a, b, o:m.o,
+                 texto:(m.pre || '') + aUni(d) + ' ' + UNIDADES[UNI].n });
+    });
+  });
+  return out;
+}
+
+function listaMedidas(p) { return medidas([p]); }
+
+// Dibuja cotas con flechas. Evita que las etiquetas se encimen (las desplaza en vertical).
+function dibujarCotas(ctx, ms, tf) {
+  const fs = tf.fs || 1;
+  const pr = v => {
+    const p = new THREE.Vector3(v[0], v[1], v[2]).project(camera);
+    return [tf.ox + (p.x + 1)/2 * tf.W * tf.kx, tf.oy + (1 - p.y)/2 * tf.H * tf.ky];
+  };
+  const ln = (p, q) => { ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); };
+  const flecha = (tip, ref) => {
+    const dx = ref[0]-tip[0], dy = ref[1]-tip[1], L = Math.hypot(dx, dy);
+    if (L < 1) return;
+    const ux = dx/L, uy = dy/L;
+    const bx = tip[0] + ux*8*fs, by = tip[1] + uy*8*fs;
+    const px = -uy*3*fs, py = ux*3*fs;
+    ctx.beginPath();
+    ctx.moveTo(tip[0], tip[1]);
+    ctx.lineTo(bx + px, by + py);
+    ctx.lineTo(bx - px, by - py);
+    ctx.closePath(); ctx.fill();
+  };
+  ctx.save();
+  ctx.strokeStyle = '#0b3b8c'; ctx.fillStyle = '#0b3b8c';
+  ctx.lineWidth = 1*fs;
+  ctx.font = `bold ${11*fs}px Arial`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const ocupados = [];
+  const libre = (x, y, w, h) => !ocupados.some(r => !(x+w < r.x || r.x+r.w < x || y+h < r.y || r.y+r.h < y));
+  ms.forEach(m => {
+    const A = pr(m.a), B = pr(m.b), QA = pr(sumar(m.a, m.o)), QB = pr(sumar(m.b, m.o));
+    ctx.globalAlpha = 0.55;
+    ln(A, QA); ln(B, QB);
+    ctx.globalAlpha = 1;
+    ln(QA, QB);
+    flecha(QA, QB); flecha(QB, QA);
+    const mx = (QA[0] + QB[0])/2, my = (QA[1] + QB[1])/2;
+    const w = ctx.measureText(m.texto).width + 8*fs, h = 16*fs;
+    let ty = my;
+    for (let k = 0; k < 12; k++) {
+      const dy = k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k/2) * h * 1.05;
+      if (libre(mx - w/2, my + dy - h/2, w, h)) { ty = my + dy; break; }
+    }
+    ocupados.push({ x:mx - w/2, y:ty - h/2, w, h });
+    ctx.fillStyle = 'rgba(255,255,255,0.94)';
+    ctx.fillRect(mx - w/2, ty - h/2, w, h);
+    ctx.fillStyle = '#0b1f3a';
+    ctx.fillText(m.texto, mx, ty);
+    ctx.fillStyle = '#0b3b8c';
+  });
+  ctx.restore();
+}
+
+function dibujarOverlay() {
+  cotCtx.clearRect(0, 0, cotEl.width, cotEl.height);
+  if (!chkCotas.checked || !selSet.size) return;
+  const W = vistaEl.clientWidth, H = vistaEl.clientHeight;
+  dibujarCotas(cotCtx, medidas(modelos().filter(p => selSet.has(p.id))),
+               { ox:0, oy:0, W, H, kx:1, ky:1, fs:1 });
+}
+
+/* =====================================================================
+   10. DOCUMENTO: PÁGINAS CON FICHA Y ACOTACIONES SELECCIONABLES
+   ===================================================================== */
+const uid = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const paginaConjunto = () => ({ id:uid(), titulo:'Vagoneta minera completa', tipo:'conjunto', piezas:[], acotar:false, noMed:[], view:null });
+const paginaPiezas = () => ({
+  id:uid(), titulo:'Pieza individual', tipo:'piezas',
+  piezas:[...selSet].filter(id => modelos().some(p => p.id === id)),
+  acotar:true, noMed:[], view:null
+});
+let paginas = [paginaConjunto()];
+
+function piezasDePagina(pg) {
+  const incl = PARTS.filter(p => p.incluido !== false);
+  return pg.tipo === 'conjunto' ? incl : incl.filter(p => pg.piezas.includes(p.id));
+}
+
+function renderDocumento() {
+  const box = document.getElementById('docBox');
+  let h = '<div class="btnline"><button class="pri" data-addpag="conj">+ Página de conjunto (solo ficha)</button>'
+        + '<button class="pri" data-addpag="pz">+ Página de pieza(s) con acotaciones</button></div>'
+        + '<p class="ayuda">La primera página es la vagoneta completa, solo ficha técnica. Agregue páginas de piezas para incluir solo lo que necesita cada proveedor.</p>';
+  paginas.forEach((pg, i) => {
+    h += `<div class="pg" data-pg="${pg.id}">`
+       + `<div class="pgh"><b>Página ${i+1} · ${pg.tipo === 'conjunto' ? 'Conjunto' : 'Piezas'}</b>`
+       + `<span><button class="sec" data-mv="-1">↑</button> <button class="sec" data-mv="1">↓</button> <button style="background:#b91c1c" data-del>✕</button></span></div>`
+       + `<label style="display:block;margin-bottom:6px">Título<input type="text" data-tit value="${escapeHtml(pg.titulo)}"></label>`;
+    if (pg.tipo === 'conjunto') {
+      h += '<p class="muted" style="margin:4px 0">Vagoneta completa: ficha técnica sin acotaciones.</p>';
+    } else {
+      h += '<div><b>Piezas incluidas</b></div>';
+      modelos().forEach(p => {
+        h += `<label class="chk"><input type="checkbox" data-pzid="${p.id}" ${pg.piezas.includes(p.id) ? 'checked' : ''}> ${p.codigo} ${p.nombre}</label>`;
+      });
+      h += `<label class="chk" style="margin-top:6px"><input type="checkbox" data-acot ${pg.acotar ? 'checked' : ''}> <b>Incluir acotaciones</b></label>`;
+      if (pg.acotar) {
+        pg.piezas.forEach(id => {
+          const p = getPart(id);
+          if (!p || !p.build || p.incluido === false) return;
+          const ms = listaMedidas(p);
+          if (!ms.length) return;
+          h += `<details open style="margin:4px 0 4px 6px"><summary>${p.codigo} · ${p.nombre}</summary>`;
+          ms.forEach(m => {
+            h += `<label class="chk" style="margin-left:14px"><input type="checkbox" data-med="${m.key}" ${pg.noMed.includes(m.key) ? '' : 'checked'}> ${escapeHtml(m.nombre)}: ${m.texto}</label>`;
+          });
+          h += '</details>';
+        });
+      }
+    }
+    h += `<div class="btnline"><button class="sec" data-view>Capturar vista actual</button><button class="sec" data-prev>Vista previa</button></div></div>`;
+  });
+  box.innerHTML = h;
+  guardarAuto();
+}
+
+function paginaDe(node) {
+  const id = node.closest('[data-pg]').dataset.pg;
+  return paginas.find(p => p.id === id);
+}
+
+document.getElementById('docBox').addEventListener('click', e => {
+  const t = e.target;
+  if (t.dataset.addpag) {
+    paginas.push(t.dataset.addpag === 'conj' ? paginaConjunto() : paginaPiezas());
+    renderDocumento(); return;
+  }
+  if (!t.closest('[data-pg]')) return;
+  const pg = paginaDe(t);
+  const i = paginas.indexOf(pg);
+  if (t.dataset.mv !== undefined) {
+    const j = i + (+t.dataset.mv);
+    if (j >= 0 && j < paginas.length) [paginas[i], paginas[j]] = [paginas[j], paginas[i]];
+    renderDocumento(); return;
+  }
+  if (t.dataset.del !== undefined) {
+    if (paginas.length > 1) paginas.splice(i, 1);
+    renderDocumento(); return;
+  }
+  if (t.dataset.view !== undefined) {
+    pg.view = { th:orb.th, ph:orb.ph };
+    t.textContent = 'Vista capturada ✓';
+    guardarAuto(); return;
+  }
+  if (t.dataset.prev !== undefined) {
+    try { const w = window.open(''); if (w) w.document.write(`<title>${escapeHtml(pg.titulo)}</title><img src="${generarHoja(pg).toDataURL('image/png')}" style="width:100%">`); }
+    catch (err) { alert(err.message); }
+  }
+});
+
+document.getElementById('docBox').addEventListener('change', e => {
+  const t = e.target;
+  if (!t.closest('[data-pg]')) return;
+  const pg = paginaDe(t);
+  if (t.dataset.tit !== undefined) { pg.titulo = t.value; guardarAuto(); return; }
+  if (t.dataset.pzid) {
+    if (t.checked) { if (!pg.piezas.includes(t.dataset.pzid)) pg.piezas.push(t.dataset.pzid); }
+    else pg.piezas = pg.piezas.filter(x => x !== t.dataset.pzid);
+    renderDocumento(); return;
+  }
+  if (t.dataset.acot !== undefined) { pg.acotar = t.checked; renderDocumento(); return; }
+  if (t.dataset.med) {
+    if (t.checked) pg.noMed = pg.noMed.filter(k => k !== t.dataset.med);
+    else if (!pg.noMed.includes(t.dataset.med)) pg.noMed.push(t.dataset.med);
+    guardarAuto();
+  }
+});
+
+/* =====================================================================
+   11. GENERACIÓN DE HOJAS (una por página del documento)
+   ===================================================================== */
+function filasDe(partes) {
+  const out = [];
+  partes.forEach(p => {
+    Object.keys(p.dims).forEach((k, i) => out.push({
+      codigo:p.codigo, nombre:p.nombre, primera:i === 0,
+      param:p.etiq[k], valor:aUni(p.dims[k]), ud:UNIDADES[UNI].n, cant:p.cant()
+    }));
+  });
+  return out;
+}
+
+function recorta(ctx, t, max) {
+  if (ctx.measureText(t).width <= max) return t;
+  while (t.length > 1 && ctx.measureText(t + '…').width > max) t = t.slice(0, -1);
+  return t + '…';
+}
+
+const RES_EXPORT = { '720': { w:1280, h:720 }, '1080': { w:1920, h:1080 } };
+function resolucionExport() {
+  const s = document.getElementById('selRes');
+  return RES_EXPORT[s ? s.value : '1080'];
+}
+
+function generarHoja(pg) {
+  const esConj = pg.tipo === 'conjunto';
+  const piezas = piezasDePagina(pg);
+  const mods = piezas.filter(p => p.build && p.incluido !== false);
+
+  // Preparar la escena: solo las piezas de esta hoja y la vista guardada
+  const ids = new Set(mods.map(p => p.id));
+  const prev = { th:orb.th, ph:orb.ph, r:orb.r, tgt:orb.tgt.clone() };
+  const vis = ayuda.visible;
+  PARTS.forEach(p => { const g = grupos[p.id]; if (g) g.visible = ids.has(p.id); });
+  encuadrar();
+  const v = pg.view || { th:0.8, ph:1.0 };
+  orb.th = v.th; orb.ph = v.ph;
+  camUpdate();
+
+  const res = resolucionExport();
+  const W = res.w, H = res.h;
+  const S = 2, IW = 1200, IH = Math.round(IW * H / W), IX = 30, IY = 130;
+  const TW = 700, TX = IX + IW + 30, tHead = IY, RH = 26;
+  const filas = filasDe(piezas);
+  const rowsY = tHead + 52, tEnd = rowsY + filas.length * RH;
+  const notesY = tEnd + 26, notesH = 170;
+  const bottom = Math.max(IY + IH, notesY + notesH) + 20;
+  const WS = TX + TW + 30, HS = bottom + 90;
+
+  const cv = document.createElement('canvas');
+  cv.width = WS * S; cv.height = HS * S;
+  const ctx = cv.getContext('2d');
+  ctx.scale(S, S);
+  ctx.textBaseline = 'middle';
+
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, WS, HS);
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.strokeRect(12, 12, WS - 24, HS - 24);
+
+  const titulo = (pg.titulo || '').trim() || (esConj ? 'Vagoneta minera completa'
+               : mods.length === 1 ? mods[0].nombre : `Conjunto de ${mods.length} piezas`);
+  ctx.fillStyle = '#0f172a'; ctx.fillRect(12, 12, WS - 24, 84);
+  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left';
+  ctx.font = 'bold 24px Arial'; ctx.fillText('FICHA TÉCNICA DE ESPECIFICACIONES', 34, 42);
+  ctx.font = '16px Arial'; ctx.fillText(titulo, 34, 72);
+  ctx.textAlign = 'right'; ctx.font = '13px Arial';
+  ctx.fillText('Unidades: ' + UNIDADES[UNI].n + '   ·   Fecha: ' + new Date().toLocaleDateString('es'), WS - 34, 42);
+  ctx.fillText('Piezas: ' + mods.length + '   ·   Documento para proveedores', WS - 34, 72);
+
+  // Imagen 3D
+  ayuda.visible = false;
+  const prPixel = renderer.getPixelRatio();
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H, false);
+  camera.aspect = W / H;
+  camera.updateProjectionMatrix();
+  renderer.render(scene, camera);
+  ctx.drawImage(el, IX, IY, IW, IH);
+  ayuda.visible = vis;
+  ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1; ctx.strokeRect(IX, IY, IW, IH);
+
+  // Acotaciones (solo en páginas de piezas con acotaciones activas)
+  const ms = (!esConj && pg.acotar)
+    ? medidas(mods).filter(m => !pg.noMed.includes(m.key))
+    : [];
+  dibujarCotas(ctx, ms, { ox:IX, oy:IY, W, H, kx:IW/W, ky:IH/H, fs:Math.max(0.8, IW/W) * 0.95 });
+
+  // Tabla de dimensiones
+  const cols = [
+    { t:'Código', w:62 }, { t:'Pieza', w:185 }, { t:'Parámetro', w:265 },
+    { t:'Valor', w:98, a:'right' }, { t:'Ud.', w:40 }, { t:'Cant.', w:50 }
+  ];
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#0f172a'; ctx.font = 'bold 15px Arial';
+  ctx.fillText('TABLA DE DIMENSIONES', TX, IY + 8);
+  ctx.font = '12px Arial'; ctx.fillStyle = '#475569';
+  ctx.fillText('Unidad: ' + UNIDADES[UNI].n + ' · Valores nominales', TX, IY + 27);
+
+  ctx.fillStyle = '#e2e8f0'; ctx.fillRect(TX, tHead + 30, TW, 26);
+  ctx.fillStyle = '#0f172a'; ctx.font = 'bold 12px Arial';
+  let x = TX;
+  cols.forEach(cc => {
+    ctx.textAlign = cc.a || 'left';
+    ctx.fillText(cc.t, cc.a === 'right' ? x + cc.w - 8 : x + 8, tHead + 43);
+    x += cc.w;
+  });
+
+  ctx.font = '12px Arial';
+  let y = rowsY;
+  filas.forEach((f, i) => {
+    if (i % 2) { ctx.fillStyle = '#f8fafc'; ctx.fillRect(TX, y, TW, RH); }
+    const valores = [
+      f.primera ? f.codigo : '', f.primera ? f.nombre : '', f.param, f.valor, f.ud, f.primera ? String(f.cant) : ''
+    ];
+    ctx.fillStyle = '#0f172a';
+    x = TX;
+    valores.forEach((t, j) => {
+      const cc = cols[j];
+      ctx.textAlign = cc.a || 'left';
+      ctx.font = j === 3 ? 'bold 12px Arial' : '12px Arial';
+      const tx = cc.a === 'right' ? x + cc.w - 8 : x + 8;
+      ctx.fillText(recorta(ctx, t, cc.w - 16), tx, y + RH/2);
+      x += cc.w;
+    });
+    ctx.strokeStyle = f.primera && i > 0 ? '#94a3b8' : '#e2e8f0';
+    ctx.lineWidth = f.primera && i > 0 ? 1.2 : 0.6;
+    ctx.beginPath(); ctx.moveTo(TX, y + RH); ctx.lineTo(TX + TW, y + RH); ctx.stroke();
+    y += RH;
+  });
+
+  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1;
+  ctx.strokeRect(TX, tHead + 30, TW, tEnd - tHead - 30);
+  let vx = TX;
+  cols.slice(0, -1).forEach(cc => {
+    vx += cc.w;
+    ctx.beginPath(); ctx.moveTo(vx, tHead + 30); ctx.lineTo(vx, tEnd); ctx.stroke();
+  });
+
+  // Notas
+  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1;
+  ctx.strokeRect(TX, notesY, TW, notesH);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#0f172a'; ctx.font = 'bold 13px Arial';
+  ctx.fillText('NOTAS GENERALES', TX + 10, notesY + 18);
+  ctx.font = '12px Arial'; ctx.fillStyle = '#334155';
+  [
+    '1. Cotas nominales en la unidad indicada; tolerancias generales ISO 2768-m (confirmar).',
+    '2. Freno, asas y puerta de descarga: esquemáticos, validar con el diseño de detalle.',
+    '3. Materiales, dureza y tratamientos a definir por el proveedor.',
+    '4. Verificar trocha y alineación de rieles antes de fabricar.',
+    '5. Las acotaciones se calculan desde la geometría del modelo.'
+  ].forEach((t, i) => ctx.fillText(recorta(ctx, t, TW - 20), TX + 10, notesY + 44 + i*22));
+
+  // Firmas
+  const fy = bottom + 12;
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1;
+  ['Elaboró', 'Revisó', 'Aprobó'].forEach((t, i) => {
+    const bx = WS - 34 - (3 - i) * 210 + 10;
+    ctx.strokeRect(bx, fy, 190, 56);
+    ctx.fillStyle = '#334155'; ctx.font = 'bold 12px Arial'; ctx.textAlign = 'left';
+    ctx.fillText(t, bx + 8, fy + 12);
+    ctx.strokeStyle = '#94a3b8';
+    ctx.beginPath(); ctx.moveTo(bx + 10, fy + 44); ctx.lineTo(bx + 180, fy + 44); ctx.stroke();
+    ctx.strokeStyle = '#0f172a';
+  });
+  ctx.fillStyle = '#64748b'; ctx.font = '12px Arial'; ctx.textAlign = 'left';
+  ctx.fillText('Dibujo sin escala · Generado con Vagoneta minera 3D', 34, fy + 28);
+
+  renderer.setPixelRatio(prPixel);
+  ajustar();
+
+  // Restaurar la escena para el visor
+  orb.th = prev.th; orb.ph = prev.ph; orb.r = prev.r; orb.tgt.copy(prev.tgt);
+  camUpdate();
+  aplicarVisibilidad();
+  return cv;
+}
+
+function validarPaginas() {
+  if (!paginas.length) throw new Error('El documento no tiene páginas.');
+  paginas.forEach((pg, i) => {
+    if (pg.tipo === 'piezas' && !piezasDePagina(pg).some(p => p.build))
+      throw new Error(`La página ${i+1} ("${pg.titulo}") no tiene piezas seleccionadas.`);
+  });
+}
+
+function paginasCanvas() {
+  validarPaginas();
+  return paginas.map(generarHoja);
+}
+
+/* =====================================================================
+   12. GUARDADO LOCAL: PROYECTO (.json), DOCUMENTOS Y COPIA AUTOMÁTICA
+   ===================================================================== */
+const KEY_AUTO = 'vagoneta_proyecto_v3';
+let saveT = null;
+
+function estado() {
+  return {
+    version: 3,
+    unidad: UNI,
+    explode,
+    partes: PARTS.map(p => ({
+      id:p.id, codigo:p.codigo, nombre:p.nombre, dims:p.dims, pos:p.pos,
+      color:p.color || null, incluido:p.incluido !== false,
+      custom:!!p.custom, tipo:p.tipo, eje:p.eje, etiq:p.custom ? p.etiq : undefined,
+      desc:p.custom ? p.desc : undefined, nombresCota:p.nombresCota
+    })),
+    paginas
+  };
+}
+
+function guardarAuto() {
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    try { localStorage.setItem(KEY_AUTO, JSON.stringify(estado())); } catch (e) { /* sin acceso a almacenamiento */ }
+  }, 300);
+}
+
+function aplicarEstado(s) {
+  UNI = s.unidad || 'mm';
+  document.getElementById('unidad').value = UNI;
+  explode = s.explode || 0;
+  rngExp.value = Math.round(explode * 100);
+  lblExp.textContent = rngExp.value + '%';
+
+  for (let i = PARTS.length - 1; i >= 0; i--) if (PARTS[i].custom) PARTS.splice(i, 1);
+
+  (s.partes || []).forEach(sp => {
+    if (sp.custom) {
+      crearCustom({ id:sp.id, codigo:sp.codigo, nombre:sp.nombre, tipo:sp.tipo, eje:sp.eje,
+                    dims:sp.dims, pos:sp.pos, color:sp.color, incluido:sp.incluido });
+      const p = getPart(sp.id);
+      if (sp.etiq) p.etiq = sp.etiq;
+      if (sp.desc) p.desc = sp.desc;
+    } else {
+      const p = getPart(sp.id);
+      if (!p) return;
+      p.dims = { ...p.dims, ...sp.dims };
+      p.pos = sp.pos || [0, 0, 0];
+      p.color = sp.color || null;
+      p.incluido = sp.incluido !== false;
+    }
+  });
+
+  paginas = (s.paginas && s.paginas.length) ? s.paginas : [paginaConjunto()];
+  selSet = new Set(); sel = null;
+  construirTodo();
+  renderLista();
+  renderTabla();
+  renderElementos();
+  renderDocumento();
+  refrescar();
+}
+
+function descargar(href, nombre) {
+  const a = document.createElement('a');
+  a.href = href; a.download = nombre;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+function guardarProyecto() {
+  const blob = new Blob([JSON.stringify(estado(), null, 2)], { type:'application/json' });
+  descargar(URL.createObjectURL(blob), 'vagoneta_proyecto.json');
+}
+
+const archivoInput = document.getElementById('archivo');
+document.getElementById('bAbrir').addEventListener('click', () => archivoInput.click());
+archivoInput.addEventListener('change', () => {
+  const f = archivoInput.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try { aplicarEstado(JSON.parse(rd.result)); alert('Proyecto abierto correctamente.'); }
+    catch (err) { alert('No se pudo abrir el archivo: ' + err.message); }
+    archivoInput.value = '';
+  };
+  rd.readAsText(f);
+});
+
+function exportarPNG() {
+  try {
+    const cvs = paginasCanvas();
+    cvs.forEach((cv, i) => setTimeout(() => descargar(cv.toDataURL('image/png'), `ficha_pagina_${i+1}.png`), i * 500));
+  } catch (err) { alert(err.message); }
+}
+
+function exportarPDF() {
+  if (!window.jspdf) { alert('No se cargó la librería PDF (requiere Internet). Use PNG o Imprimir.'); return; }
+  try {
+    const cvs = paginasCanvas();
+    const { jsPDF } = window.jspdf;
+    let doc = null;
+    cvs.forEach(cv => {
+      const w = cv.width / 2, h = cv.height / 2, o = w > h ? 'landscape' : 'portrait';
+      if (!doc) doc = new jsPDF({ orientation:o, unit:'px', format:[w, h] });
+      else doc.addPage([w, h], o);
+      doc.addImage(cv.toDataURL('image/png'), 'PNG', 0, 0, w, h);
+    });
+    doc.save('ficha_tecnica_vagoneta.pdf');
+  } catch (err) { alert(err.message); }
+}
+
+function tablaHTML(filas) {
+  const celda = t => `<td style="border:1px solid #555;padding:3px">${t}</td>`;
+  return '<table style="border-collapse:collapse;font-size:10pt">'
+    + '<tr>' + ['Código','Pieza','Parámetro','Valor','Ud.','Cant.']
+        .map(t => `<th style="border:1px solid #555;background:#e2e8f0;padding:3px">${t}</th>`).join('') + '</tr>'
+    + filas.map(f => '<tr>'
+        + celda(f.primera ? f.codigo : '') + celda(f.primera ? f.nombre : '')
+        + celda(f.param) + celda(f.valor) + celda(f.ud) + celda(f.primera ? f.cant : '')
+        + '</tr>').join('')
+    + '</table>';
+}
+
+function exportarWord() {
+  try {
+    const cvs = paginasCanvas();
+    const partes = cvs.map((cv, i) => {
+      const pg = paginas[i];
+      const brk = i > 0 ? 'page-break-before:always;' : '';
+      return `<div style="${brk}"><h2>Página ${i+1}: ${escapeHtml(pg.titulo)}</h2>`
+           + `<p><img src="${cv.toDataURL('image/png')}" width="1000"></p>`
+           + tablaHTML(filasDe(piezasDePagina(pg))) + '</div>';
+    }).join('');
+    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>Ficha tecnica vagoneta</title>
+<style>body{font-family:Arial;font-size:10pt}</style></head>
+<body>${partes}</body></html>`;
+    const blob = new Blob(['\ufeff', html], { type:'application/msword' });
+    descargar(URL.createObjectURL(blob), 'ficha_tecnica_vagoneta.doc');
+  } catch (err) { alert(err.message); }
+}
+
+function exportarCSV() {
+  try {
+    validarPaginas();
+    const cab = ['Página','Código','Pieza','Parámetro','Valor','Unidad','Cantidad'];
+    const filas = [];
+    paginas.forEach((pg, i) => filasDe(piezasDePagina(pg)).forEach(f =>
+      filas.push([i+1, f.codigo, f.nombre, f.param, f.valor, f.ud, f.cant])));
+    const csv = '\ufeff' + [cab, ...filas]
+      .map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';'))
+      .join('\r\n');
+    descargar(URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8' })), 'tabla_dimensiones.csv');
+  } catch (err) { alert(err.message); }
+}
+
+function verDocumento() {
+  try {
+    const imgs = paginasCanvas().map(cv => `<img src="${cv.toDataURL('image/png')}" style="width:100%;margin-bottom:12px">`).join('');
+    const w = window.open('');
+    if (w) w.document.write(`<title>Documento técnico</title>${imgs}`);
+  } catch (err) { alert(err.message); }
+}
+
+function imprimirDocumento() {
+  try {
+    const imgs = paginasCanvas().map(cv => `<img src="${cv.toDataURL('image/png')}" style="width:100%;page-break-after:always">`).join('');
+    const w = window.open('');
+    if (!w) return;
+    w.document.write(`<title>Documento técnico</title>${imgs}`);
+    w.document.close();
+    setTimeout(() => w.print(), 400);
+  } catch (err) { alert(err.message); }
+}
+
+document.getElementById('bGuardar').addEventListener('click', guardarProyecto);
+document.getElementById('bVer').addEventListener('click', verDocumento);
+document.getElementById('bPNG').addEventListener('click', exportarPNG);
+document.getElementById('bPDF').addEventListener('click', exportarPDF);
+document.getElementById('bWord').addEventListener('click', exportarWord);
+document.getElementById('bCSV').addEventListener('click', exportarCSV);
+document.getElementById('bPrint').addEventListener('click', imprimirDocumento);
+document.getElementById('bTodo').addEventListener('click', seleccionarTodo);
+document.getElementById('bLimpiar').addEventListener('click', limpiar);
+
+document.getElementById('bReset').addEventListener('click', () => {
+  if (!confirm('¿Restablecer las piezas de fábrica, quitar los elementos añadidos y reiniciar el documento?')) return;
+  for (let i = PARTS.length - 1; i >= 0; i--) if (PARTS[i].custom) PARTS.splice(i, 1);
+  ORIG.forEach(o => {
+    const p = getPart(o.id);
+    p.dims = { ...o.dims }; p.pos = [0, 0, 0]; p.color = null; p.incluido = true;
+  });
+  explode = 0; rngExp.value = 0; lblExp.textContent = '0%';
+  paginas = [paginaConjunto()];
+  selSet = new Set(); sel = null;
+  construirTodo();
+  renderLista();
+  renderTabla();
+  renderElementos();
+  renderDocumento();
+  refrescar();
+});
+
+/* =====================================================================
+   13. BUCLE DE RENDER Y ARRANQUE
+   ===================================================================== */
+/* ---- Paneles laterales ocultables (la cinta superior permanece fija) ---- */
+const layoutEl = document.querySelector('.layout');
+const bIzq = document.getElementById('bIzq');
+const bDer = document.getElementById('bDer');
+const bFull = document.getElementById('bFull');
+function actualizarBotonesPaneles() {
+  const i = layoutEl.classList.contains('sin-izq');
+  const d = layoutEl.classList.contains('sin-der');
+  bIzq.textContent = i ? 'Mostrar visualización' : 'Ocultar visualización';
+  bDer.textContent = d ? 'Mostrar edición' : 'Ocultar edición';
+  bFull.textContent = (i && d) ? 'Salir de pantalla completa' : 'Modelo a pantalla completa';
+  setTimeout(ajustar, 0);
+}
+bIzq.addEventListener('click', () => { layoutEl.classList.toggle('sin-izq'); actualizarBotonesPaneles(); });
+bDer.addEventListener('click', () => { layoutEl.classList.toggle('sin-der'); actualizarBotonesPaneles(); });
+bFull.addEventListener('click', () => {
+  const ocultar = !(layoutEl.classList.contains('sin-izq') && layoutEl.classList.contains('sin-der'));
+  layoutEl.classList.toggle('sin-izq', ocultar);
+  layoutEl.classList.toggle('sin-der', ocultar);
+  actualizarBotonesPaneles();
+});
+new ResizeObserver(() => ajustar()).observe(vistaEl);
+actualizarBotonesPaneles();
+
+function loop() {
+  camUpdate();
+  renderer.render(scene, camera);
+  dibujarOverlay();
+  requestAnimationFrame(loop);
+}
+
+// Restaurar la última copia automática, si existe
+try {
+  const guardado = localStorage.getItem(KEY_AUTO);
+  if (guardado) {
+    const s = JSON.parse(guardado);
+    if (s && s.partes) {
+      UNI = s.unidad || 'mm';
+      document.getElementById('unidad').value = UNI;
+      explode = s.explode || 0;
+      rngExp.value = Math.round(explode * 100);
+      lblExp.textContent = rngExp.value + '%';
+      for (let i = PARTS.length - 1; i >= 0; i--) if (PARTS[i].custom) PARTS.splice(i, 1);
+      s.partes.forEach(sp => {
+        if (sp.custom) {
+          crearCustom({ id:sp.id, codigo:sp.codigo, nombre:sp.nombre, tipo:sp.tipo, eje:sp.eje,
+                        dims:sp.dims, pos:sp.pos, color:sp.color, incluido:sp.incluido });
+          const p = getPart(sp.id);
+          if (sp.etiq) p.etiq = sp.etiq;
+          if (sp.desc) p.desc = sp.desc;
+        } else {
+          const p = getPart(sp.id);
+          if (p) { p.dims = { ...p.dims, ...sp.dims }; p.pos = sp.pos || [0,0,0]; p.color = sp.color || null; p.incluido = sp.incluido !== false; }
+        }
+      });
+      paginas = (s.paginas && s.paginas.length) ? s.paginas : [paginaConjunto()];
+    }
+  }
+} catch (e) { /* copia dañada: se inicia con valores de fábrica */ }
+
+renderLista();
+construirTodo();
+renderTabla();
+renderElementos();
+renderDocumento();
+ajustar();
+refrescar();
+setTab('tabla');
+loop();
+</script>
+</body>
+</html>
